@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Competitive Positioning Analyzer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary: #1a56db;
+    --primary-light: #e8edfb;
+    --accent: #0e9f6e;
+    --danger: #e02424;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-400: #9ca3af;
+    --gray-500: #6b7280;
+    --gray-600: #4b5563;
+    --gray-700: #374151;
+    --gray-800: #1f2937;
+    --gray-900: #111827;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+    --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+    --shadow-lg: 0 10px 15px rgba(0,0,0,0.1), 0 4px 6px rgba(0,0,0,0.05);
+    --radius: 8px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-800);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  .app-header {
+    background: white;
+    border-bottom: 1px solid var(--gray-200);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .app-header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--gray-900);
+  }
+  .app-header .subtitle {
+    font-size: 13px;
+    color: var(--gray-500);
+    margin-top: 2px;
+  }
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+
+  /* Stepper */
+  .stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 32px;
+    gap: 0;
+  }
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 6px;
+    transition: background 0.15s;
+  }
+  .step-item:hover { background: var(--gray-100); }
+  .step-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--gray-200);
+    color: var(--gray-500);
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .step-item.active .step-circle { background: var(--primary); color: white; }
+  .step-item.completed .step-circle { background: var(--accent); color: white; }
+  .step-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--gray-400);
+    white-space: nowrap;
+  }
+  .step-item.active .step-label { color: var(--primary); font-weight: 600; }
+  .step-item.completed .step-label { color: var(--accent); }
+  .step-connector {
+    width: 40px;
+    height: 2px;
+    background: var(--gray-200);
+    flex-shrink: 0;
+  }
+  .step-connector.completed { background: var(--accent); }
+
+  /* Card */
+  .card {
+    background: white;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 32px;
+    margin-bottom: 24px;
+  }
+  .card-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--gray-900);
+    margin-bottom: 4px;
+  }
+  .card-desc {
+    font-size: 14px;
+    color: var(--gray-500);
+    margin-bottom: 24px;
+  }
+
+  /* Form elements */
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gray-700);
+    margin-bottom: 6px;
+  }
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--gray-300);
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--gray-800);
+    background: white;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(26,86,219,0.1);
+  }
+  textarea { resize: vertical; min-height: 60px; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: #1648b8; }
+  .btn-secondary { background: var(--gray-100); color: var(--gray-700); border: 1px solid var(--gray-300); }
+  .btn-secondary:hover { background: var(--gray-200); }
+  .btn-accent { background: var(--accent); color: white; }
+  .btn-accent:hover { background: #0c8a5f; }
+  .btn-danger { background: white; color: var(--danger); border: 1px solid var(--gray-200); }
+  .btn-danger:hover { background: #fef2f2; }
+  .btn-sm { padding: 6px 12px; font-size: 13px; }
+  .btn-group { display: flex; gap: 12px; margin-top: 24px; }
+
+  /* Dynamic list */
+  .list-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--gray-200);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    background: white;
+    transition: border-color 0.15s;
+  }
+  .list-item:hover { border-color: var(--gray-300); }
+  .list-item .handle {
+    color: var(--gray-400);
+    cursor: grab;
+    font-size: 16px;
+    user-select: none;
+  }
+  .list-item input { flex: 1; border: none; padding: 0; font-size: 14px; }
+  .list-item input:focus { box-shadow: none; }
+  .remove-btn {
+    background: none;
+    border: none;
+    color: var(--gray-400);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px;
+    border-radius: 4px;
+    line-height: 1;
+  }
+  .remove-btn:hover { color: var(--danger); background: #fef2f2; }
+  .add-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border: 2px dashed var(--gray-300);
+    border-radius: 6px;
+    background: var(--gray-50);
+    color: var(--gray-500);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .add-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+
+  /* Rating table */
+  .rating-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .rating-table th {
+    background: var(--gray-50);
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gray-600);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--gray-200);
+    text-align: center;
+    position: relative;
+  }
+  .rating-table th:first-child { text-align: left; }
+  .rating-table th .factor-hint {
+    display: block;
+    font-size: 10px;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--gray-400);
+    margin-top: 2px;
+  }
+  .rating-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--gray-100);
+    text-align: center;
+    vertical-align: middle;
+  }
+  .rating-table td:first-child {
+    text-align: left;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .rating-table tr:last-child td { border-bottom: none; }
+  .rating-table .color-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  .rating-table input.rating-input {
+    width: 56px;
+    text-align: center;
+    padding: 6px 4px;
+    border: 1px solid var(--gray-200);
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .rating-table input.rating-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(26,86,219,0.1);
+  }
+
+  /* Templates */
+  .template-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .template-card {
+    padding: 16px;
+    border: 2px solid var(--gray-200);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.15s;
+    background: white;
+  }
+  .template-card:hover { border-color: var(--primary); background: var(--primary-light); }
+  .template-card.selected { border-color: var(--primary); background: var(--primary-light); }
+  .template-card h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .template-card p { font-size: 12px; color: var(--gray-500); }
+
+  /* Chart area */
+  .chart-toggle {
+    display: flex;
+    background: var(--gray-100);
+    border-radius: 6px;
+    padding: 3px;
+    margin-bottom: 24px;
+    width: fit-content;
+  }
+  .chart-toggle button {
+    padding: 8px 20px;
+    border: none;
+    background: none;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gray-500);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .chart-toggle button.active {
+    background: white;
+    color: var(--gray-800);
+    box-shadow: var(--shadow-sm);
+  }
+  .chart-container {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+  .chart-container canvas { width: 100% !important; }
+  .insight-box {
+    margin-top: 24px;
+    padding: 16px 20px;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 6px;
+  }
+  .insight-box h4 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .insight-box p { font-size: 13px; color: var(--gray-600); margin-bottom: 6px; }
+
+  /* Scale reference */
+  .scale-ref {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #92400e;
+  }
+  .scale-ref strong { white-space: nowrap; }
+
+  .hidden { display: none; }
+
+  /* Export */
+  .export-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  /* Responsive */
+  @media (max-width: 700px) {
+    .stepper { flex-wrap: wrap; gap: 4px; }
+    .step-connector { width: 20px; }
+    .step-label { display: none; }
+    .card { padding: 20px; }
+    .rating-table { font-size: 12px; }
+    .rating-table input.rating-input { width: 44px; }
+  }
+
+  @media print {
+    .app-header, .stepper, .btn-group, .chart-toggle, .export-row, .no-print { display: none !important; }
+    .card { box-shadow: none; border: none; padding: 0; }
+    body { background: white; }
+    .chart-container { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div>
+    <h1>Competitive Positioning Analyzer</h1>
+    <div class="subtitle">Map and visualize how firms compete across key factors</div>
+  </div>
+  <button class="btn btn-secondary btn-sm no-print" onclick="resetAll()">Start Over</button>
+</div>
+
+<div class="container">
+  <!-- Stepper -->
+  <div class="stepper" id="stepper"></div>
+
+  <!-- Step 1: Market Context -->
+  <div class="card step-panel" id="step-1">
+    <h2 class="card-title">Define the Market</h2>
+    <p class="card-desc">Start by describing the product market you want to analyze, or choose a template to get started quickly.</p>
+
+    <label>Choose a template (optional)</label>
+    <div class="template-grid" id="template-grid"></div>
+
+    <div style="margin-bottom: 16px">
+      <label for="market-name">Market / Industry Name</label>
+      <input type="text" id="market-name" placeholder="e.g., U.S. Smartphone Market">
+    </div>
+    <div style="margin-bottom: 16px">
+      <label for="market-desc">Brief Description (optional)</label>
+      <textarea id="market-desc" rows="2" placeholder="e.g., Consumer smartphones priced $300–$1200, focusing on major brands"></textarea>
+    </div>
+
+    <div class="btn-group" style="justify-content: flex-end;">
+      <button class="btn btn-primary" onclick="goToStep(2)">Next: Define Factors &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Competitive Factors -->
+  <div class="card step-panel hidden" id="step-2">
+    <h2 class="card-title">Define Competitive Factors</h2>
+    <p class="card-desc">Identify the key dimensions on which firms compete in this market. These become the axes of your positioning map.</p>
+
+    <div id="factors-list"></div>
+    <button class="add-btn" onclick="addFactor()">+ Add Factor</button>
+
+    <div class="btn-group" style="justify-content: space-between;">
+      <button class="btn btn-secondary" onclick="goToStep(1)">&larr; Back</button>
+      <button class="btn btn-primary" onclick="goToStep(3)">Next: Add Competitors &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Competitors -->
+  <div class="card step-panel hidden" id="step-3">
+    <h2 class="card-title">Add Competitors</h2>
+    <p class="card-desc">List the firms or offerings you want to compare. Include your own firm if you wish to see how it stacks up.</p>
+
+    <div id="competitors-list"></div>
+    <button class="add-btn" onclick="addCompetitor()">+ Add Competitor</button>
+
+    <div class="btn-group" style="justify-content: space-between;">
+      <button class="btn btn-secondary" onclick="goToStep(2)">&larr; Back</button>
+      <button class="btn btn-primary" onclick="goToStep(4)">Next: Rate Competitors &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Step 4: Ratings -->
+  <div class="card step-panel hidden" id="step-4">
+    <h2 class="card-title">Rate Competitors</h2>
+    <p class="card-desc">Score each competitor on every factor using a 1–10 scale.</p>
+
+    <div class="scale-ref">
+      <strong>Scale Reference:</strong>
+      <span>1 = Very Low / Weak &nbsp;|&nbsp; 5 = Moderate / Average &nbsp;|&nbsp; 10 = Very High / Strong</span>
+    </div>
+
+    <div style="overflow-x: auto;">
+      <table class="rating-table" id="rating-table"></table>
+    </div>
+
+    <div class="btn-group" style="justify-content: space-between;">
+      <button class="btn btn-secondary" onclick="goToStep(3)">&larr; Back</button>
+      <button class="btn btn-accent" onclick="goToStep(5)">Generate Visualization &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Step 5: Results -->
+  <div class="card step-panel hidden" id="step-5">
+    <h2 class="card-title" id="results-title">Competitive Positioning</h2>
+    <p class="card-desc" id="results-subtitle"></p>
+
+    <div class="chart-toggle" id="chart-toggle">
+      <button class="active" onclick="switchChart('canvas')">Strategy Canvas</button>
+      <button onclick="switchChart('radar')">Radar Chart</button>
+    </div>
+
+    <div class="chart-container" id="chart-canvas-wrap">
+      <canvas id="strategyCanvas"></canvas>
+    </div>
+    <div class="chart-container hidden" id="chart-radar-wrap">
+      <canvas id="radarChart"></canvas>
+    </div>
+
+    <div class="insight-box" id="insight-box"></div>
+
+    <div class="export-row no-print">
+      <button class="btn btn-secondary btn-sm" onclick="exportImage('png')">Export PNG</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportImage('jpg')">Export JPG</button>
+      <button class="btn btn-secondary btn-sm" onclick="window.print()">Print</button>
+    </div>
+
+    <div class="btn-group" style="justify-content: space-between;">
+      <button class="btn btn-secondary" onclick="goToStep(4)">&larr; Edit Ratings</button>
+      <button class="btn btn-primary" onclick="goToStep(1)">New Analysis</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- DATA MODEL ----------
+const COLORS = [
+  '#1a56db','#e02424','#0e9f6e','#9333ea','#d97706','#0284c7','#db2777','#65a30d','#6366f1','#ea580c',
+  '#0d9488','#a21caf','#b45309','#4f46e5','#dc2626'
+];
+
+let state = {
+  marketName: '',
+  marketDesc: '',
+  factors: [],
+  competitors: [],
+  ratings: {},  // { competitorIdx: { factorIdx: score } }
+  currentStep: 1
+};
+
+// ---------- TEMPLATES ----------
+const TEMPLATES = [
+  {
+    name: 'Smartphone Market',
+    desc: 'Premium and budget smartphones competing on hardware, ecosystem, and value.',
+    market: 'Global Smartphone Market',
+    marketDesc: 'Consumer smartphones across price tiers, from budget to premium flagship devices.',
+    factors: ['Price Competitiveness','Camera Quality','Battery Life','Software Ecosystem','Brand Prestige','Display Quality','Processing Power','Design & Build'],
+    competitors: ['Apple iPhone','Samsung Galaxy','Google Pixel','Budget Smartphone (e.g., Xiaomi)'],
+    ratings: {
+      0:[3,9,7,10,10,9,9,9],
+      1:[5,9,8,7,8,9,9,8],
+      2:[6,9,7,8,6,8,8,7],
+      3:[10,6,8,4,3,6,7,5]
+    }
+  },
+  {
+    name: 'European Airlines',
+    desc: 'Legacy, ultra-low-cost, and leisure carriers competing across European routes.',
+    market: 'European Passenger Airline Market',
+    marketDesc: 'Intra-European passenger aviation spanning legacy full-service carriers, low-cost models, and charter/leisure operators.',
+    factors: ['Price Competitiveness','Seat Comfort','On-Time Performance','Route Network','Loyalty Programme','In-Flight Service','Baggage Allowance','Booking Flexibility'],
+    competitors: ['Legacy Full-Service (e.g., Lufthansa, BA)','Ryanair / Wizz Air (Ultra-Low-Cost)','easyJet (Low-Cost)','Charter / Leisure (e.g., TUI fly)'],
+    ratings: {
+      0:[3,8,7,9,9,8,7,7],
+      1:[10,2,7,7,2,2,2,4],
+      2:[8,4,7,6,3,3,4,6],
+      3:[5,6,5,4,3,6,7,3]
+    }
+  },
+  {
+    name: 'UK Coffee Market',
+    desc: 'High-street chains and independent cafés competing for UK coffee drinkers.',
+    market: 'UK Coffee Shop Market',
+    marketDesc: 'Branded coffee chains and independent cafés serving the UK high street and commuter market.',
+    factors: ['Affordability','Coffee Quality','Ambiance','Menu Variety','Convenience / Speed','Digital Experience','Sustainability','Brand Identity'],
+    competitors: ['Costa Coffee','Starbucks UK','Caff\u00e8 Nero','Pret A Manger','Typical Independent Caf\u00e9'],
+    ratings: {
+      0:[5,6,5,8,8,7,5,8],
+      1:[4,6,7,9,6,9,6,10],
+      2:[5,7,8,5,5,4,5,6],
+      3:[4,7,6,8,9,7,7,7],
+      4:[6,8,9,3,3,2,6,3]
+    }
+  },
+  {
+    name: 'Start from Scratch',
+    desc: 'Empty canvas — define everything yourself.',
+    market: '',
+    marketDesc: '',
+    factors: ['Factor 1','Factor 2','Factor 3'],
+    competitors: ['Competitor A','Competitor B'],
+    ratings: { 0:[5,5,5], 1:[5,5,5] }
+  }
+];
+
+// ---------- INIT ----------
+function init() {
+  renderStepper();
+  renderTemplates();
+  loadTemplate(TEMPLATES[0]);
+}
+
+// ---------- STEPPER ----------
+const STEPS = ['Market','Factors','Competitors','Ratings','Results'];
+function renderStepper() {
+  const el = document.getElementById('stepper');
+  el.innerHTML = STEPS.map((s, i) => {
+    const num = i + 1;
+    const cls = num < state.currentStep ? 'completed' : num === state.currentStep ? 'active' : '';
+    const conn = i < STEPS.length - 1 ?
+      `<div class="step-connector ${num < state.currentStep ? 'completed' : ''}"></div>` : '';
+    return `<div class="step-item ${cls}" onclick="goToStep(${num})">
+      <div class="step-circle">${num < state.currentStep ? '&#10003;' : num}</div>
+      <span class="step-label">${s}</span>
+    </div>${conn}`;
+  }).join('');
+}
+
+function goToStep(n) {
+  // Save current data
+  saveCurrentStep();
+  // Validate before advancing
+  if (n > state.currentStep) {
+    if (state.currentStep <= 1) { state.marketName = document.getElementById('market-name').value; }
+    if (n >= 3 && state.factors.filter(f=>f.trim()).length < 2) { alert('Please add at least 2 competitive factors.'); return; }
+    if (n >= 4 && state.competitors.filter(c=>c.trim()).length < 2) { alert('Please add at least 2 competitors.'); return; }
+  }
+  state.currentStep = n;
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.add('hidden'));
+  document.getElementById('step-' + n).classList.remove('hidden');
+  renderStepper();
+  if (n === 2) renderFactors();
+  if (n === 3) renderCompetitors();
+  if (n === 4) renderRatingTable();
+  if (n === 5) renderResults();
+}
+
+function saveCurrentStep() {
+  if (state.currentStep === 1) {
+    state.marketName = document.getElementById('market-name').value;
+    state.marketDesc = document.getElementById('market-desc').value;
+  }
+  if (state.currentStep === 2) {
+    document.querySelectorAll('#factors-list input').forEach((inp, i) => { state.factors[i] = inp.value; });
+    state.factors = state.factors.filter(f => f.trim() !== '');
+  }
+  if (state.currentStep === 3) {
+    document.querySelectorAll('#competitors-list input').forEach((inp, i) => { state.competitors[i] = inp.value; });
+    state.competitors = state.competitors.filter(c => c.trim() !== '');
+  }
+  if (state.currentStep === 4) {
+    saveRatings();
+  }
+}
+
+// ---------- TEMPLATES ----------
+function renderTemplates() {
+  const grid = document.getElementById('template-grid');
+  grid.innerHTML = TEMPLATES.map((t, i) =>
+    `<div class="template-card" data-idx="${i}" onclick="loadTemplate(TEMPLATES[${i}]); highlightTemplate(this);">
+      <h4>${t.name}</h4><p>${t.desc}</p>
+    </div>`
+  ).join('');
+}
+function highlightTemplate(el) {
+  document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function loadTemplate(t) {
+  state.marketName = t.market;
+  state.marketDesc = t.marketDesc;
+  state.factors = [...t.factors];
+  state.competitors = [...t.competitors];
+  state.ratings = JSON.parse(JSON.stringify(t.ratings));
+  document.getElementById('market-name').value = state.marketName;
+  document.getElementById('market-desc').value = state.marketDesc;
+}
+
+// ---------- FACTORS ----------
+function renderFactors() {
+  const list = document.getElementById('factors-list');
+  list.innerHTML = state.factors.map((f, i) =>
+    `<div class="list-item">
+      <span class="handle">&#9776;</span>
+      <input type="text" value="${escHtml(f)}" placeholder="e.g., Price, Quality, Speed..." onchange="state.factors[${i}]=this.value">
+      <button class="remove-btn" onclick="removeFactor(${i})" title="Remove">&times;</button>
+    </div>`
+  ).join('');
+}
+function addFactor() {
+  saveCurrentStep();
+  state.factors.push('');
+  renderFactors();
+  const inputs = document.querySelectorAll('#factors-list input');
+  inputs[inputs.length - 1].focus();
+}
+function removeFactor(i) {
+  saveCurrentStep();
+  state.factors.splice(i, 1);
+  // Adjust ratings
+  for (let c in state.ratings) {
+    if (state.ratings[c]) state.ratings[c].splice(i, 1);
+  }
+  renderFactors();
+}
+
+// ---------- COMPETITORS ----------
+function renderCompetitors() {
+  const list = document.getElementById('competitors-list');
+  list.innerHTML = state.competitors.map((c, i) =>
+    `<div class="list-item">
+      <span class="handle" style="background:${COLORS[i % COLORS.length]};width:12px;height:12px;border-radius:50%;flex-shrink:0;"></span>
+      <input type="text" value="${escHtml(c)}" placeholder="e.g., Apple, Samsung..." onchange="state.competitors[${i}]=this.value">
+      <button class="remove-btn" onclick="removeCompetitor(${i})" title="Remove">&times;</button>
+    </div>`
+  ).join('');
+}
+function addCompetitor() {
+  saveCurrentStep();
+  state.competitors.push('');
+  state.ratings[state.competitors.length - 1] = state.factors.map(() => 5);
+  renderCompetitors();
+  const inputs = document.querySelectorAll('#competitors-list input');
+  inputs[inputs.length - 1].focus();
+}
+function removeCompetitor(i) {
+  saveCurrentStep();
+  state.competitors.splice(i, 1);
+  // Rebuild ratings
+  const newR = {};
+  let idx = 0;
+  for (let j = 0; j <= Object.keys(state.ratings).length; j++) {
+    if (j === i) continue;
+    if (state.ratings[j]) { newR[idx] = state.ratings[j]; idx++; }
+  }
+  state.ratings = newR;
+  renderCompetitors();
+}
+
+// ---------- RATINGS TABLE ----------
+function renderRatingTable() {
+  const table = document.getElementById('rating-table');
+  const fHeaders = state.factors.map(f =>
+    `<th>${escHtml(f)}</th>`
+  ).join('');
+  let html = `<thead><tr><th style="min-width:130px">Competitor</th>${fHeaders}</tr></thead><tbody>`;
+  state.competitors.forEach((c, ci) => {
+    if (!state.ratings[ci]) state.ratings[ci] = state.factors.map(() => 5);
+    while (state.ratings[ci].length < state.factors.length) state.ratings[ci].push(5);
+    const cells = state.factors.map((_, fi) =>
+      `<td><input type="number" class="rating-input" min="1" max="10" value="${state.ratings[ci][fi] || 5}" data-c="${ci}" data-f="${fi}"></td>`
+    ).join('');
+    html += `<tr><td><span class="color-dot" style="background:${COLORS[ci % COLORS.length]}"></span>${escHtml(c)}</td>${cells}</tr>`;
+  });
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+function saveRatings() {
+  document.querySelectorAll('.rating-input').forEach(inp => {
+    const c = parseInt(inp.dataset.c), f = parseInt(inp.dataset.f);
+    let v = parseInt(inp.value) || 5;
+    v = Math.max(1, Math.min(10, v));
+    if (!state.ratings[c]) state.ratings[c] = [];
+    state.ratings[c][f] = v;
+  });
+}
+
+// ---------- CHARTS ----------
+let canvasChart = null, radarChartInst = null;
+let currentChartType = 'canvas';
+
+function switchChart(type) {
+  currentChartType = type;
+  document.querySelectorAll('#chart-toggle button').forEach(b => b.classList.remove('active'));
+  if (type === 'canvas') {
+    document.querySelector('#chart-toggle button:first-child').classList.add('active');
+    document.getElementById('chart-canvas-wrap').classList.remove('hidden');
+    document.getElementById('chart-radar-wrap').classList.add('hidden');
+  } else {
+    document.querySelector('#chart-toggle button:last-child').classList.add('active');
+    document.getElementById('chart-canvas-wrap').classList.add('hidden');
+    document.getElementById('chart-radar-wrap').classList.remove('hidden');
+  }
+}
+
+function renderResults() {
+  saveRatings();
+  const title = state.marketName || 'Competitive Positioning';
+  document.getElementById('results-title').textContent = title;
+  document.getElementById('results-subtitle').textContent = state.marketDesc || '';
+
+  renderStrategyCanvas();
+  renderRadar();
+  renderInsights();
+}
+
+function renderStrategyCanvas() {
+  const ctx = document.getElementById('strategyCanvas').getContext('2d');
+  if (canvasChart) canvasChart.destroy();
+
+  const datasets = state.competitors.map((c, ci) => ({
+    label: c,
+    data: state.ratings[ci] || [],
+    borderColor: COLORS[ci % COLORS.length],
+    backgroundColor: COLORS[ci % COLORS.length] + '18',
+    borderWidth: 2.5,
+    pointRadius: 5,
+    pointBackgroundColor: COLORS[ci % COLORS.length],
+    pointBorderColor: '#fff',
+    pointBorderWidth: 2,
+    tension: 0.25,
+    fill: false
+  }));
+
+  canvasChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: state.factors, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      aspectRatio: 2.2,
+      scales: {
+        y: {
+          min: 0, max: 10,
+          ticks: { stepSize: 2, font: { size: 12 } },
+          title: { display: true, text: 'Score (1–10)', font: { size: 13, weight: 'bold' } },
+          grid: { color: '#f3f4f6' }
+        },
+        x: {
+          ticks: { font: { size: 11 }, maxRotation: 45, minRotation: 0 },
+          grid: { display: false }
+        }
+      },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { usePointStyle: true, pointStyle: 'circle', padding: 20, font: { size: 13 } }
+        },
+        title: {
+          display: true,
+          text: 'Strategy Canvas',
+          font: { size: 16, weight: 'bold' },
+          padding: { bottom: 16 }
+        },
+        tooltip: {
+          backgroundColor: '#1f2937',
+          titleFont: { size: 13 },
+          bodyFont: { size: 12 },
+          padding: 10,
+          cornerRadius: 6
+        }
+      },
+      interaction: { mode: 'index', intersect: false }
+    }
+  });
+}
+
+function renderRadar() {
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  if (radarChartInst) radarChartInst.destroy();
+
+  const datasets = state.competitors.map((c, ci) => ({
+    label: c,
+    data: state.ratings[ci] || [],
+    borderColor: COLORS[ci % COLORS.length],
+    backgroundColor: COLORS[ci % COLORS.length] + '22',
+    borderWidth: 2.5,
+    pointRadius: 4,
+    pointBackgroundColor: COLORS[ci % COLORS.length],
+    pointBorderColor: '#fff',
+    pointBorderWidth: 2,
+  }));
+
+  radarChartInst = new Chart(ctx, {
+    type: 'radar',
+    data: { labels: state.factors, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      aspectRatio: 1.2,
+      scales: {
+        r: {
+          min: 0, max: 10,
+          ticks: { stepSize: 2, font: { size: 10 }, backdropColor: 'transparent' },
+          pointLabels: { font: { size: 12, weight: '500' }, padding: 12 },
+          grid: { color: '#e5e7eb' },
+          angleLines: { color: '#e5e7eb' }
+        }
+      },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { usePointStyle: true, pointStyle: 'circle', padding: 20, font: { size: 13 } }
+        },
+        title: {
+          display: true,
+          text: 'Radar Chart',
+          font: { size: 16, weight: 'bold' },
+          padding: { bottom: 16 }
+        },
+        tooltip: {
+          backgroundColor: '#1f2937',
+          titleFont: { size: 13 },
+          bodyFont: { size: 12 },
+          padding: 10,
+          cornerRadius: 6
+        }
+      }
+    }
+  });
+}
+
+// ---------- INSIGHTS ----------
+function renderInsights() {
+  const box = document.getElementById('insight-box');
+  const nC = state.competitors.length;
+  const nF = state.factors.length;
+
+  // Find spread per factor (where trade-offs are visible)
+  const spreads = state.factors.map((f, fi) => {
+    const vals = state.competitors.map((_, ci) => (state.ratings[ci] || [])[fi] || 5);
+    const max = Math.max(...vals);
+    const min = Math.min(...vals);
+    const maxWho = state.competitors.filter((_, ci) => (state.ratings[ci] || [])[fi] === max);
+    const minWho = state.competitors.filter((_, ci) => (state.ratings[ci] || [])[fi] === min);
+    return { factor: f, spread: max - min, max, min, maxWho, minWho };
+  });
+  spreads.sort((a, b) => b.spread - a.spread);
+
+  // Find distinct strategic profiles — identify trade-off pairs
+  // (factors where one competitor is high and another is low, and vice versa)
+  const tradeoffs = [];
+  for (let ci = 0; ci < nC; ci++) {
+    for (let cj = ci + 1; cj < nC; cj++) {
+      const scoresI = state.ratings[ci] || [];
+      const scoresJ = state.ratings[cj] || [];
+      let iWins = [], jWins = [];
+      for (let fi = 0; fi < nF; fi++) {
+        const diff = (scoresI[fi] || 5) - (scoresJ[fi] || 5);
+        if (diff >= 3) iWins.push(state.factors[fi]);
+        if (diff <= -3) jWins.push(state.factors[fi]);
+      }
+      if (iWins.length > 0 && jWins.length > 0) {
+        tradeoffs.push({
+          a: state.competitors[ci], b: state.competitors[cj],
+          aAdvantage: iWins, bAdvantage: jWins
+        });
+      }
+    }
+  }
+
+  let html = `<h4>Strategic Trade-offs</h4>`;
+
+  // Key battlegrounds
+  html += `<p><strong>Sharpest differentiation:</strong> "${escHtml(spreads[0].factor)}" shows the widest competitive spread (${spreads[0].spread} points), making it a defining factor in how competitors position themselves.</p>`;
+
+  // Parity
+  const parityFactors = spreads.filter(s => s.spread <= 2);
+  if (parityFactors.length > 0) {
+    const names = parityFactors.map(s => '"' + escHtml(s.factor) + '"').join(', ');
+    html += `<p><strong>Competitive parity:</strong> ${names} show${parityFactors.length === 1 ? 's' : ''} little variation across competitors — these are table-stakes factors rather than sources of differentiation.</p>`;
+  }
+
+  // Trade-off pairs
+  if (tradeoffs.length > 0) {
+    const t = tradeoffs[0]; // Show the most prominent trade-off
+    html += `<p><strong>Key trade-off:</strong> ${escHtml(t.a)} invests in ${t.aAdvantage.map(f => '"' + escHtml(f) + '"').join(', ')} while ${escHtml(t.b)} prioritises ${t.bAdvantage.map(f => '"' + escHtml(f) + '"').join(', ')} — illustrating how higher performance on one set of factors typically comes at the expense of another.</p>`;
+  }
+
+  // Distinct profiles count
+  html += `<p style="margin-top:8px;color:var(--gray-500);font-size:12px;"><em>Note: Competitive positioning reflects strategic choices and trade-offs — not an overall quality ranking. Higher scores on each factor typically require higher costs or resource commitments.</em></p>`;
+
+  box.innerHTML = html;
+}
+
+// ---------- EXPORT ----------
+function exportImage(fmt) {
+  const activeCanvas = currentChartType === 'canvas'
+    ? document.getElementById('strategyCanvas')
+    : document.getElementById('radarChart');
+
+  // Create temporary canvas with white background
+  const tempCanvas = document.createElement('canvas');
+  tempCanvas.width = activeCanvas.width;
+  tempCanvas.height = activeCanvas.height;
+  const tempCtx = tempCanvas.getContext('2d');
+  tempCtx.fillStyle = '#ffffff';
+  tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+  tempCtx.drawImage(activeCanvas, 0, 0);
+
+  const mime = fmt === 'png' ? 'image/png' : 'image/jpeg';
+  const link = document.createElement('a');
+  link.download = `competitive-positioning.${fmt}`;
+  link.href = tempCanvas.toDataURL(mime, 0.95);
+  link.click();
+}
+
+// ---------- RESET ----------
+function resetAll() {
+  if (!confirm('Start a new analysis? Current data will be lost.')) return;
+  state = { marketName: '', marketDesc: '', factors: [], competitors: [], ratings: {}, currentStep: 1 };
+  document.getElementById('market-name').value = '';
+  document.getElementById('market-desc').value = '';
+  document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+  goToStep(1);
+}
+
+// ---------- UTIL ----------
+function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+// Boot
+init();
+</script>
+
+<footer style="max-width:1100px;margin:0 auto;padding:0 24px 32px;text-align:center;font-size:12px;color:#9ca3af;line-height:1.6;">
+  <div style="border-top:1px solid #e5e7eb;padding-top:16px;">
+    Created by Dr Karl Taeuscher as a teaching tool for competitive strategy.<br>
+    Pre-set competitors and ratings are purely for illustrative purposes.<br>
+    Strategy Canvas based on Kim, W.C. &amp; Mauborgne, R. (2005). <em>Blue Ocean Strategy</em>. Harvard Business Review Press.
+  </div>
+</footer>
+
+</body>
+</html>
